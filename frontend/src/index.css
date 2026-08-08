@@ -1,0 +1,78 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 217 24% 11%;
+    --foreground: 210 40% 98%;
+    --card: 217 24% 11%;
+    --card-foreground: 210 40% 98%;
+    --popover: 217 24% 11%;
+    --popover-foreground: 210 40% 98%;
+    --primary: 199 89% 48%;
+    --primary-foreground: 222.2 47.4% 11.2%;
+    --secondary: 217 30% 18%;
+    --secondary-foreground: 210 40% 98%;
+    --muted: 217 30% 18%;
+    --muted-foreground: 215 20.2% 65.1%;
+    --accent: 213 24% 28%;
+    --accent-foreground: 210 40% 98%;
+    --destructive: 0 62% 47%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 216 24% 20%;
+    --input: 216 24% 20%;
+    --ring: 199 89% 48%;
+    --radius: 0.75rem;
+  }
+
+  .dark {
+    --background: 217 24% 11%;
+    --foreground: 210 40% 98%;
+    --card: 217 24% 11%;
+    --card-foreground: 210 40% 98%;
+    --popover: 217 24% 11%;
+    --popover-foreground: 210 40% 98%;
+    --primary: 199 89% 48%;
+    --primary-foreground: 222.2 47.4% 11.2%;
+    --secondary: 217 30% 18%;
+    --secondary-foreground: 210 40% 98%;
+    --muted: 217 30% 18%;
+    --muted-foreground: 215 20.2% 65.1%;
+    --accent: 213 24% 28%;
+    --accent-foreground: 210 40% 98%;
+    --destructive: 0 62% 47%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 216 24% 20%;
+    --input: 216 24% 20%;
+    --ring: 199 89% 48%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings: 'rlig' 1, 'calt' 1;
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+  .glass {
+    background: rgba(255, 255, 255, 0.05);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+  }
+  .glass-dark {
+    background: rgba(0, 0, 0, 0.05);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+  }
+}
