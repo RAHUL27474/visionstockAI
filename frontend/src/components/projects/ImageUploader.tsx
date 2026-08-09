@@ -6,21 +6,20 @@ import { scansApi } from '@/services/api';
 
 interface ImageUploaderProps {
   uploadedImagePaths: string[];
-  onImagesChange: (images: string[]) => void;
+  uploadedImageUrls?: string[];
+  onImagesChange: (paths: string[], urls: string[]) => void;
   projectId: number;
   locationId: number | null;
 }
 
 function pathToUrl(path: string): string {
-  const parts = path.split(/[\\/]/);
-  const uploadsIdx = parts.findIndex((p) => p === 'uploads');
-  if (uploadsIdx >= 0) {
-    return '/' + parts.slice(uploadsIdx).join('/');
+  if (path.startsWith('http://') || path.startsWith('https://')) {
+    return path;
   }
-  return '/' + parts.map(encodeURIComponent).join('/');
+  return path;
 }
 
-export function ImageUploader({ uploadedImagePaths, onImagesChange, projectId, locationId }: ImageUploaderProps) {
+export function ImageUploader({ uploadedImagePaths, uploadedImageUrls = [], onImagesChange, projectId, locationId }: ImageUploaderProps) {
   const [isDragging, setIsDragging] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [uploadError, setUploadError] = useState('');
@@ -32,13 +31,14 @@ export function ImageUploader({ uploadedImagePaths, onImagesChange, projectId, l
     try {
       const data = await scansApi.uploadImages(projectId, locationId!, files);
       const newPaths = data.files || [];
+      const newUrls = data.urls || [];
       if (newPaths.length > 0) {
-        onImagesChange([...uploadedImagePaths, ...newPaths]);
+        onImagesChange([...uploadedImagePaths, ...newPaths], [...uploadedImageUrls, ...newUrls]);
       }
     } catch (err: any) {
       setUploadError(err?.message || 'Upload failed');
     }
-  }, [projectId, locationId, uploadedImagePaths, onImagesChange]);
+  }, [projectId, locationId, uploadedImagePaths, uploadedImageUrls, onImagesChange]);
 
   const isImageFile = (file: File) => {
     if (file.type.startsWith('image/')) return true;
@@ -95,11 +95,13 @@ export function ImageUploader({ uploadedImagePaths, onImagesChange, projectId, l
   }, [doUpload]);
 
   const handleRemoveImage = (imagePath: string) => {
-    onImagesChange(uploadedImagePaths.filter((img) => img !== imagePath));
+    const remaining = uploadedImagePaths.filter((img) => img !== imagePath);
+    const remainingUrls = uploadedImageUrls?.filter((_, idx) => uploadedImagePaths[idx] !== imagePath) || [];
+    onImagesChange(remaining, remainingUrls);
   };
 
   const handleClearAll = () => {
-    onImagesChange([]);
+    onImagesChange([], []);
   };
 
   return (
@@ -180,7 +182,7 @@ export function ImageUploader({ uploadedImagePaths, onImagesChange, projectId, l
       {uploadedImagePaths.length > 0 && (
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
           {uploadedImagePaths.map((path, idx) => {
-            const url = pathToUrl(path);
+            const url = uploadedImageUrls?.[idx] || pathToUrl(path);
             return (
               <div key={idx} className="relative group border rounded-lg overflow-hidden bg-muted">
                 <div className="aspect-square bg-muted flex items-center justify-center">
@@ -197,7 +199,7 @@ export function ImageUploader({ uploadedImagePaths, onImagesChange, projectId, l
                 </div>
                 <div className="p-2 text-xs">
                   <p className="truncate font-medium">{path.split(/[\\/]/).pop()}</p>
-                  <p className="text-muted-foreground">{(path.length / 1024).toFixed(0)} KB (disk)</p>
+                  <p className="text-muted-foreground">Uploaded</p>
                 </div>
                 <button
                   type="button"

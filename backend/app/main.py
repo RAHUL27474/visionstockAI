@@ -1,7 +1,6 @@
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from fastapi.staticfiles import StaticFiles
 from app.core.config import settings
 from app.api.routes import auth, projects, locations, scans, dashboard, reports
 from app.database import Base, engine
@@ -9,10 +8,9 @@ from app.models import user, project, location, scan, detection_result, audit_hi
 import os
 
 
-os.makedirs(settings.upload_dir, exist_ok=True)
-os.makedirs(settings.export_dir, exist_ok=True)
-
 if settings.ENVIRONMENT == "development":
+    os.makedirs(settings.upload_dir, exist_ok=True)
+    os.makedirs(settings.export_dir, exist_ok=True)
     Base.metadata.create_all(bind=engine)
 
 app = FastAPI(
@@ -23,7 +21,9 @@ app = FastAPI(
     redoc_url="/redoc",
 )
 
-app.mount("/uploads", StaticFiles(directory=settings.upload_dir), name="uploads")
+if settings.STORAGE_PROVIDER != "supabase" and settings.ENVIRONMENT == "development":
+    from fastapi.staticfiles import StaticFiles
+    app.mount("/uploads", StaticFiles(directory=settings.upload_dir), name="uploads")
 
 cors_origins = settings.cors_origins_list
 if "*" in cors_origins:

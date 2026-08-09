@@ -56,6 +56,7 @@ export function ProjectPage() {
 
   const [currentLocation, setCurrentLocation] = useState<Location | null>(null);
   const [uploadedImagePaths, setUploadedImagePaths] = useState<string[]>([]);
+  const [uploadedImageUrls, setUploadedImageUrls] = useState<string[]>([]);
   const [scanStep, setScanStep] = useState<ScanStep>('select-location');
   const [currentScanId, setCurrentScanId] = useState<number | null>(null);
   const [scanResult, setScanResult] = useState<ScanResultDetail | null>(null);
@@ -71,8 +72,9 @@ export function ProjectPage() {
   const { data: history, refetch: refetchHistory } = useProjectHistory(pid);
   const { mutate: downloadExcel, isPending: isDownloading } = useDownloadExcel();
 
-  const handleUploadImages = (paths: string[]) => {
+  const handleUploadImagesWithUrls = (paths: string[], urls: string[]) => {
     setUploadedImagePaths(paths);
+    setUploadedImageUrls(urls);
     setScanStep(paths.length > 0 ? 'upload-images' : 'select-location');
   };
 
@@ -136,6 +138,7 @@ export function ProjectPage() {
 
   const handleResetScan = () => {
     setUploadedImagePaths([]);
+    setUploadedImageUrls([]);
     setScanResult(null);
     setCurrentScanId(null);
     setScanImages([]);
@@ -242,7 +245,8 @@ export function ProjectPage() {
                         </p>
                         <ImageUploader
                           uploadedImagePaths={uploadedImagePaths}
-                          onImagesChange={handleUploadImages}
+                          uploadedImageUrls={uploadedImageUrls}
+                          onImagesChange={handleUploadImagesWithUrls}
                           projectId={pid}
                           locationId={currentLocation.id}
                         />
@@ -273,7 +277,8 @@ export function ProjectPage() {
 
                         <ImageUploader
                           uploadedImagePaths={uploadedImagePaths}
-                          onImagesChange={handleUploadImages}
+                          uploadedImageUrls={uploadedImageUrls}
+                          onImagesChange={handleUploadImagesWithUrls}
                           projectId={pid}
                           locationId={currentLocation.id}
                         />

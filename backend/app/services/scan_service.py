@@ -10,10 +10,13 @@ from app.services.huggingface_detection_service import HuggingFaceDetectionServi
 from app.services.mock_detection_service import MockDetectionService
 from app.services.local_zeroshot_detection_service import LocalZeroShotDetectionService
 from app.services.duplicate_detection_service import aggregate_raw_detections, compute_trust_score
+from app.services.storage_service import get_storage_service
 from app.core.config import settings
 from typing import List, Optional, Dict, Any
 from datetime import datetime
 import json
+import os
+import tempfile
 
 
 _detection_service: DetectionService | None = None
@@ -172,8 +175,38 @@ def detect_scan(db: Session, scan_id: int, project_id: int, user_id: int, detect
     db_scan.model = model
     db.commit()
 
-    service = get_detection_service(detection_provider, model)
-    detection_results = service.detect_for_scan(db, scan_id, project_id, image_paths)
+    temp_files: list[str] = []
+    try:
+        local_paths: list[str] = []
+        for storage_path in image_paths:
+            if not storage_path:
+                continue
+            if storage_path.startswith("http://") or storage_path.startswith("https://"):
+                local_paths.append(storage_path)
+                continue
+            if os.path.exists(storage_path):
+                local_paths.append(storage_path)
+                continue
+            try:
+                storage = get_storage_service()
+                data = storage.download_bytes(storage_path)
+                suffix = os.path.splitext(storage_path)[1] or ".jpg"
+                tmp = tempfile.NamedTemporaryFile(delete=False, suffix=suffix)
+                tmp.write(data)
+                tmp.close()
+                temp_files.append(tmp.name)
+                local_paths.append(tmp.name)
+            except Exception:
+                continue
+
+        service = get_detection_service(detection_provider, model)
+        detection_results = service.detect_for_scan(db, scan_id, project_id, local_paths)
+    finally:
+        for tmp in temp_files:
+            try:
+                os.remove(tmp)
+            except OSError:
+                pass
 
     results = save_detection_results(db, scan_id, project_id, detection_results, user_id)
     return results

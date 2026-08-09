@@ -39,6 +39,10 @@ class Settings(BaseSettings):
     ANTHROPIC_MODEL: str = "claude-3-5-haiku-20241022"
     GROK_API_KEY: str = ""
     GROK_MODEL: str = "grok-4.5"
+    SUPABASE_URL: str = ""
+    SUPABASE_SERVICE_ROLE_KEY: str = ""
+    SUPABASE_STORAGE_BUCKET: str = "visionstock-images"
+    STORAGE_PROVIDER: str = "supabase"
 
     @property
     def database_url(self) -> str:

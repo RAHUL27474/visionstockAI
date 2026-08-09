@@ -1,16 +1,19 @@
 from fastapi import APIRouter, Depends, HTTPException, status, Query, UploadFile, File, Form, Body
+from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 from typing import List, Optional
-import aiofiles
 import os
 import json
+import uuid
 from app.database import get_db
+from app.models.scan import Scan
 from app.schemas.scan import ScanCreate, ScanResponse, ScanListResponse, ScanResultResponse
 from app.services.scan_service import (
     create_scan, get_scans, detect_scan, save_scan_results, get_scan_results,
     get_scan, update_scan_status,
 )
 from app.services.project_service import get_project
+from app.services.storage_service import get_storage_service
 from app.core.config import settings
 from app.utils.dependencies import get_current_user_id
 
@@ -106,14 +109,38 @@ def get_scan_images(project_id: int, scan_id: int, user_id: int = Depends(get_cu
                 image_paths = [image_paths]
         except (json.JSONDecodeError, TypeError):
             image_paths = [scan.image_paths]
-    rel_paths = []
-    for p in image_paths:
+
+    storage = get_storage_service()
+    items = []
+    for storage_path in image_paths:
+        if not storage_path or not isinstance(storage_path, str):
+            continue
+        if storage_path.startswith("http://") or storage_path.startswith("https://"):
+            items.append({
+                "path": storage_path,
+                "filename": os.path.basename(storage_path),
+                "url": storage_path,
+            })
+            continue
+        normalized = storage_path.replace("\\", "/")
+        if "/uploads/" in normalized:
+            rel = normalized.split("/uploads/")[-1]
+            items.append({
+                "path": storage_path,
+                "filename": os.path.basename(storage_path),
+                "url": f"/uploads/{rel}",
+            })
+            continue
         try:
-            rel = os.path.relpath(p, settings.upload_dir)
-            rel_paths.append(rel.replace(os.sep, '/'))
-        except ValueError:
-            rel_paths.append(os.path.basename(p))
-    return [{"path": p, "filename": os.path.basename(p), "url": f"/uploads/{rp}"} for p, rp in zip(image_paths, rel_paths)]
+            signed_url = storage.get_signed_url(storage_path, expires_in=3600)
+        except Exception:
+            signed_url = ""
+        items.append({
+            "path": storage_path,
+            "filename": os.path.basename(storage_path),
+            "url": signed_url,
+        })
+    return items
 
 
 @router.post("/{scan_id}/process", response_model=ScanResponse)
@@ -144,6 +171,7 @@ def process_scan(
 async def upload_images(
     project_id: int = Form(...),
     location_id: int = Form(...),
+    scan_id: Optional[int] = Form(None),
     files: List[UploadFile] = File(...),
     user_id: int = Depends(get_current_user_id),
     db: Session = Depends(get_db),
@@ -151,18 +179,48 @@ async def upload_images(
     if not get_project(db, project_id, user_id):
         raise HTTPException(status_code=404, detail="Project not found")
 
-    upload_dir = os.path.join(settings.upload_dir, f"project_{project_id}", f"location_{location_id}")
-    os.makedirs(upload_dir, exist_ok=True)
+    storage = get_storage_service()
+    saved_paths: list[str] = []
+    saved_urls: list[str] = []
 
-    saved_files = []
     for file in files:
-        file_path = os.path.join(upload_dir, file.filename)
-        async with aiofiles.open(file_path, 'wb') as f:
-            content = await file.read()
-            await f.write(content)
-        saved_files.append(file_path)
+        content = await file.read()
+        content_type = file.content_type or "application/octet-stream"
+        if content_type not in {"image/jpeg", "image/png", "image/webp"}:
+            content_type = "image/jpeg"
 
-    return {"message": "Images uploaded successfully", "files": saved_files, "count": len(saved_files)}
+        target_scan_id = scan_id
+        if target_scan_id is None:
+            scan = (
+                db.query(Scan)
+                .filter(Scan.project_id == project_id, Scan.location_id == location_id)
+                .order_by(Scan.created_at.desc())
+                .first()
+            )
+            if scan:
+                target_scan_id = scan.id
+
+        try:
+            storage_path = storage.upload_image(
+                project_id=project_id,
+                location_id=location_id,
+                scan_id=target_scan_id or 0,
+                filename=file.filename or "image.jpg",
+                content=content,
+                content_type=content_type,
+            )
+        except Exception as exc:
+            raise HTTPException(status_code=500, detail="Unable to upload image. Please try again.") from exc
+
+        try:
+            signed_url = storage.get_signed_url(storage_path, expires_in=3600)
+        except Exception:
+            signed_url = ""
+
+        saved_paths.append(storage_path)
+        saved_urls.append(signed_url)
+
+    return {"message": "Images uploaded successfully", "files": saved_paths, "urls": saved_urls, "count": len(saved_paths)}
 
 
 @router.get("/provider/status")

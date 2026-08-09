@@ -7,7 +7,7 @@ from typing import List, Dict, Any, Optional
 import pandas as pd
 from datetime import datetime
 import json
-import os
+import io
 from app.core.config import settings
 
 
@@ -156,7 +156,7 @@ def _build_summary_sheet(db: Session, project: Project, project_id: int) -> pd.D
     return pd.DataFrame(rows, columns=["Metric", "Value"])
 
 
-def generate_project_excel(db: Session, project_id: int, user_id: int) -> Optional[str]:
+def generate_project_excel(db: Session, project_id: int, user_id: int) -> Optional[io.BytesIO]:
     project = db.query(Project).filter(Project.id == project_id, Project.owner_id == user_id).first()
     if not project:
         return None
@@ -169,17 +169,11 @@ def generate_project_excel(db: Session, project_id: int, user_id: int) -> Option
     changes_df = _build_changes_sheet(db, project_id)
     summary_df = _build_summary_sheet(db, project, project_id)
 
-    os.makedirs(settings.export_dir, exist_ok=True)
     filename = f"project_{project_id}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.xlsx"
-    filepath = os.path.join(settings.EXPORT_DIR, filename)
-
-    with pd.ExcelWriter(filepath, engine="openpyxl") as writer:
+    output = io.BytesIO()
+    with pd.ExcelWriter(output, engine="openpyxl") as writer:
         inventory_df.to_excel(writer, sheet_name="Inventory", index=False)
         changes_df.to_excel(writer, sheet_name="Changes", index=False)
         summary_df.to_excel(writer, sheet_name="Summary", index=False)
-
-    project.excel_file_path = filepath
-    db.commit()
-    db.refresh(project)
-
-    return filepath
+    output.seek(0)
+    return output, filename

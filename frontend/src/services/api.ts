@@ -221,7 +221,7 @@ export const scansApi = {
     const { data } = await api.get(`/scans/${scanId}/results`, { params: { project_id: projectId } });
     return data;
   },
-  uploadImages: async (projectId: number, locationId: number, files: File[]): Promise<{ files: string[]; count: number }> => {
+  uploadImages: async (projectId: number, locationId: number, files: File[]): Promise<{ files: string[]; urls: string[]; count: number }> => {
     const formData = new FormData();
     formData.append('project_id', projectId.toString());
     formData.append('location_id', locationId.toString());

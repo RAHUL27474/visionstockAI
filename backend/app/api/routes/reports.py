@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 from app.database import get_db
 from app.services.excel_service import generate_project_excel
@@ -11,11 +12,15 @@ router = APIRouter(prefix="/reports", tags=["reports"])
 
 @router.get("/project/{project_id}/download")
 def download_project_excel(project_id: int, user_id: int = Depends(get_current_user_id), db: Session = Depends(get_db)):
-    filepath = generate_project_excel(db, project_id, user_id)
-    if not filepath:
+    result = generate_project_excel(db, project_id, user_id)
+    if not result:
         raise HTTPException(status_code=404, detail="Project not found or no data to export")
-    from fastapi.responses import FileResponse
-    return FileResponse(path=filepath, filename=filepath.split("/")[-1], media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+    buffer, filename = result
+    return StreamingResponse(
+        buffer,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f"attachment; filename={filename}"},
+    )
 
 
 @router.get("/project/{project_id}/history")
