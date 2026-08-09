@@ -3,13 +3,7 @@
   "services": {
     "frontend": {
       "root": "frontend",
-      "framework": "vite",
-      "routes": [
-        {
-          "src": "/(.*)",
-          "dest": "/index.html"
-        }
-      ]
+      "framework": "vite"
     },
     "backend": {
       "root": "backend",
