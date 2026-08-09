@@ -2,10 +2,6 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
     {
-      "source": "/(.*\\.(js|mjs|css|png|jpg|jpeg|gif|svg|ico|json|map|txt|wasm|xml|woff2?))",
-      "destination": "/$1"
-    },
-    {
       "source": "/(.*)",
       "destination": "/index.html"
     }
