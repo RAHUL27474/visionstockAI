@@ -41,6 +41,14 @@ class Settings(BaseSettings):
     GROK_MODEL: str = "grok-4.5"
 
     @property
+    def database_url(self) -> str:
+        if self.DATABASE_URL.startswith("postgres://"):
+            return "postgresql+psycopg://" + self.DATABASE_URL[len("postgres://"):]
+        if self.DATABASE_URL.startswith("postgresql://"):
+            return "postgresql+psycopg://" + self.DATABASE_URL[len("postgresql://"):]
+        return self.DATABASE_URL
+
+    @property
     def cors_origins_list(self) -> List[str]:
         origins = [origin.strip() for origin in self.CORS_ORIGINS.split(",") if origin.strip()]
         if self.DEBUG or self.ENVIRONMENT == "development":
