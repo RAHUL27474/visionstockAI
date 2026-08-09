@@ -8,7 +8,7 @@ import {
   saveStoredTokens,
 } from '@/services/authStorage';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000/api';
+const API_BASE_URL = import.meta.env.VITE_API_URL?.trim() || '/api';
 
 interface RetryableRequestConfig extends InternalAxiosRequestConfig {
   _retry?: boolean;
@@ -237,8 +237,8 @@ export const scansApi = {
     const { data } = await api.get(`/scans/${scanId}/images`, { params: { project_id: projectId } });
     return data;
   },
-  detectScan: async (projectId: number, scanId: number): Promise<ScanResultDetail> => {
-    const { data } = await api.post(`/scans/${scanId}/detect`, {}, { params: { project_id: projectId } });
+  detectScan: async (projectId: number, scanId: number, detection_provider?: string, model?: string): Promise<ScanResultDetail> => {
+    const { data } = await api.post(`/scans/${scanId}/detect`, {}, { params: { project_id: projectId, detection_provider, model } });
     return data;
   },
   saveScan: async (projectId: number, scanId: number, results: DetectionObject[]): Promise<ScanResultDetail> => {

@@ -179,6 +179,12 @@ export function DetectionResults({ projectId, scanId, scanResult, scanImages, on
             {totalDetected} objects detected across {objects.length} categories
             {scanImages.length > 1 && ` from ${scanImages.length} images`}
           </p>
+          {scanResult.detection_provider && (
+            <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">
+              Provider: <span className="font-medium">{scanResult.detection_provider}</span>
+              {scanResult.model && <span> / Model: <span className="font-medium">{scanResult.model}</span></span>}
+            </p>
+          )}
         </div>
         <div className="flex items-center gap-3">
           <div className="text-right">

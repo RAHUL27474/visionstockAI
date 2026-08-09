@@ -119,7 +119,7 @@ export function ImageUploader({ uploadedImagePaths, onImagesChange, projectId, l
             <p className="font-medium">Drag & drop images here</p>
             <p className="text-sm text-muted-foreground">or use the buttons below</p>
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <input
               ref={fileInputRef}
               type="file"
@@ -161,7 +161,19 @@ export function ImageUploader({ uploadedImagePaths, onImagesChange, projectId, l
           <span className="text-sm text-muted-foreground">
             {uploadedImagePaths.length} image{uploadedImagePaths.length === 1 ? '' : 's'} uploaded
           </span>
-          <Button variant="outline" size="sm" onClick={handleClearAll}>Clear All</Button>
+          <div className="flex gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={!locationId || isUploading}
+            >
+              <ImageIcon className="h-4 w-4 mr-2" />
+              Add More Images
+            </Button>
+            <Button variant="outline" size="sm" onClick={handleClearAll}>Clear All</Button>
+          </div>
         </div>
       )}
 

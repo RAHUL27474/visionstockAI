@@ -90,6 +90,7 @@ def _load_image(path: str) -> Image.Image:
 def detect_objects(
     image_paths: list[str],
     asset_categories: list[str],
+    model: str | None = None,
     seed: int = 42,
 ) -> list[dict[str, Any]]:
     """
@@ -98,6 +99,7 @@ def detect_objects(
     Args:
         image_paths: List of file paths to the uploaded images.
         asset_categories: Project-defined asset categories to detect.
+        model: Unused for RF-DETR (kept for API compatibility).
         seed: Unused (kept for API compatibility).
 
     Returns:
@@ -106,8 +108,8 @@ def detect_objects(
     if not asset_categories or not image_paths:
         return []
 
-    model = _get_model()
-    if model is None:
+    detector = _get_model()
+    if detector is None:
         return _fallback_detect(image_paths, asset_categories)
 
     coco_targets = {}
@@ -134,7 +136,7 @@ def detect_objects(
     for path in image_paths:
         try:
             img = _load_image(path)
-            predictions = model.predict(img, classes_to_detect=coco_class_names, iou=0.5, score=0.3)
+            predictions = detector.predict(img, classes_to_detect=coco_class_names, iou=0.5, score=0.3)
         except Exception:
             continue
 
@@ -145,9 +147,9 @@ def detect_objects(
         confidences = predictions.confidence if predictions.confidence is not None else []
 
         for class_id, conf in zip(class_ids, confidences):
-            if class_id is None or class_id >= len(model.class_names):
+            if class_id is None or class_id >= len(detector.class_names):
                 continue
-            coco_name = model.class_names[class_id]
+            coco_name = detector.class_names[class_id]
             project_cat = coco_targets.get(coco_name)
             if project_cat:
                 counts[project_cat] += 1
@@ -249,10 +251,34 @@ def detect_for_scan(
     scan_id: int,
     project_id: int,
     image_paths: list[str],
+    model: str | None = None,
 ) -> list[dict[str, Any]]:
     """
     Convenience wrapper: fetch the project's asset categories from the DB
     and run detection.  This is the entry point that scan_service.py calls.
     """
     categories = _get_asset_categories(db, project_id)
-    return detect_objects(image_paths, categories)
+    return detect_objects(image_paths, categories, model=model)
+
+
+class RFDETRDetectionService(DetectionService):
+    def __init__(self):
+        self.model = None
+
+    def detect_objects(
+        self,
+        image_paths: list[str],
+        asset_categories: list[str],
+        model: str | None = None,
+    ) -> list[dict[str, Any]]:
+        return detect_objects(image_paths, asset_categories, model=model or self.model)
+
+    def detect_for_scan(
+        self,
+        db: Session,
+        scan_id: int,
+        project_id: int,
+        image_paths: list[str],
+        model: str | None = None,
+    ) -> list[dict[str, Any]]:
+        return detect_for_scan(db, scan_id, project_id, image_paths, model=model or self.model)

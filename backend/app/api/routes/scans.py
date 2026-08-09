@@ -52,21 +52,26 @@ def get_scan_detection_results(project_id: int, scan_id: int, user_id: int = Dep
 def run_detection(
     project_id: int,
     scan_id: int,
+    detection_provider: Optional[str] = Query(None),
+    model: Optional[str] = Query(None),
     user_id: int = Depends(get_current_user_id),
     db: Session = Depends(get_db),
 ):
     try:
-        results = detect_scan(db, scan_id, project_id, user_id)
+        results = detect_scan(db, scan_id, project_id, user_id, detection_provider=detection_provider, model=model)
         if not results:
             raise HTTPException(status_code=404, detail="Scan not found")
         return results
     except RuntimeError as exc:
         error_msg = str(exc)
+        db_scan = get_scan(db, scan_id, project_id, user_id)
+        if db_scan:
+            update_scan_status(db, scan_id, project_id, user_id, "failed", error_msg)
         if "HF_TOKEN" in error_msg:
             raise HTTPException(status_code=500, detail="Detection service is not configured. Please set HF_TOKEN in backend environment.")
         if "huggingface_hub is not installed" in error_msg:
             raise HTTPException(status_code=500, detail="Detection client library is not installed on the server.")
-        raise HTTPException(status_code=502, detail=f"Detection failed: {error_msg}")
+        raise HTTPException(status_code=400, detail=error_msg)
     except Exception as exc:
         db_scan = get_scan(db, scan_id, project_id, user_id)
         if db_scan:

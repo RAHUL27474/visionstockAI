@@ -28,6 +28,8 @@ class Scan(Base):
     processed_at = Column(DateTime(timezone=True))
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+    detection_provider = Column(String(50), default="mock")
+    model = Column(String(100))
 
     project = relationship("Project", back_populates="scans")
     location = relationship("Location", back_populates="scans")

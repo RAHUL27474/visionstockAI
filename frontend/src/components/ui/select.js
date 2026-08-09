@@ -1,0 +1,5 @@
+import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
+import { cn } from '@/lib/utils';
+export function Select({ options, placeholder, className, ...props }) {
+    return (_jsxs("div", { className: "relative", children: [_jsxs("select", { className: cn('w-full appearance-none rounded-md border border-gray-300 dark:border-gray-700', 'bg-white dark:bg-gray-800 px-3 py-2 pr-8 text-sm', 'text-gray-900 dark:text-gray-100', 'focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent', 'disabled:cursor-not-allowed disabled:opacity-50', className), ...props, children: [placeholder && (_jsx("option", { value: "", disabled: true, children: placeholder })), options.map((option) => (_jsx("option", { value: option.value, children: option.label }, option.value)))] }), _jsx("div", { className: "pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-gray-500 dark:text-gray-400", children: _jsx("svg", { className: "h-4 w-4", fill: "none", stroke: "currentColor", viewBox: "0 0 24 24", children: _jsx("path", { strokeLinecap: "round", strokeLinejoin: "round", strokeWidth: 2, d: "M19 9l-7 7-7-7" }) }) })] }));
+}

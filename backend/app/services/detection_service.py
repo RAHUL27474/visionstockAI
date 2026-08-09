@@ -5,11 +5,14 @@ from app.models.project import Project
 
 
 class DetectionService(ABC):
+    model: Optional[str] = None
+
     @abstractmethod
     def detect_objects(
         self,
         image_paths: List[str],
         asset_categories: List[str],
+        model: Optional[str] = None,
     ) -> List[Dict[str, Any]]:
         pass
 
@@ -20,5 +23,6 @@ class DetectionService(ABC):
         scan_id: int,
         project_id: int,
         image_paths: List[str],
+        model: Optional[str] = None,
     ) -> List[Dict[str, Any]]:
         pass

@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { FolderOpen, Download, MapPin, BarChart3, Upload, Play } from 'lucide-react';
+import { FolderOpen, Download, MapPin, BarChart3, Upload, Play, Cpu } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { Spinner } from '@/components/ui/loading';
+import { Select } from '@/components/ui/select';
 import { useProject, useRecentScan, useInventory, useProjectHistory, useDownloadExcel } from '@/hooks/useAuth';
 import { scansApi } from '@/services/api';
 import { LocationList } from '@/components/projects/LocationList';
@@ -16,6 +17,33 @@ import { ProjectSettings } from '@/components/projects/ProjectSettings';
 import type { Location, ScanResultDetail } from '@/types';
 
 type ScanStep = 'select-location' | 'upload-images' | 'analyzing' | 'results' | 'saved';
+
+const PROVIDER_MODELS: Record<string, { label: string; value: string }[]> = {
+  huggingface: [
+    { label: 'DETR ResNet-50', value: 'facebook/detr-resnet-50' },
+    { label: 'DETR ResNet-101', value: 'facebook/detr-resnet-101' },
+    { label: 'Faster R-CNN', value: 'facebook/detr-resnet-101-faster-rcnn' },
+  ],
+  rfdetr: [
+    { label: 'RF-DETR Base', value: 'rf-detr-base' },
+    { label: 'RF-DETR Small', value: 'rf-detr-small' },
+    { label: 'RF-DETR Medium', value: 'rf-detr-medium' },
+  ],
+  openai: [
+    { label: 'GPT-4o', value: 'gpt-4o' },
+    { label: 'GPT-4o Mini', value: 'gpt-4o-mini' },
+  ],
+  anthropic: [
+    { label: 'Claude 3.5 Haiku', value: 'claude-3-5-haiku-20241022' },
+    { label: 'Claude 3.5 Sonnet', value: 'claude-3-5-sonnet-20240620' },
+  ],
+  grok: [
+    { label: 'Grok 4.5', value: 'grok-4.5' },
+  ],
+  mock: [
+    { label: 'Mock Detector', value: 'mock' },
+  ],
+};
 
 export function ProjectPage() {
   const { projectId } = useParams<{ projectId: string }>();
@@ -33,6 +61,9 @@ export function ProjectPage() {
   const [scanResult, setScanResult] = useState<ScanResultDetail | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [scanImages, setScanImages] = useState<Array<{ path: string; filename: string; url: string }>>([]);
+  const [detectionProvider, setDetectionProvider] = useState('huggingface');
+  const [selectedModel, setSelectedModel] = useState(PROVIDER_MODELS['huggingface'][0]?.value || '');
+  const [providerError, setProviderError] = useState<string | null>(null);
 
   const { data: project, isLoading: projectLoading } = useProject(pid);
   const { data: recentScan, refetch: refetchRecentScan } = useRecentScan(pid);
@@ -49,6 +80,7 @@ export function ProjectPage() {
     if (!currentLocation || uploadedImagePaths.length === 0) return;
     setScanStep('analyzing');
     setIsAnalyzing(true);
+    setProviderError(null);
 
     try {
       const newScan = await scansApi.createScan({
@@ -56,10 +88,12 @@ export function ProjectPage() {
         location_id: currentLocation.id,
         image_count: uploadedImagePaths.length,
         image_paths: JSON.stringify(uploadedImagePaths),
+        detection_provider: detectionProvider,
+        model: selectedModel,
       });
       setCurrentScanId(newScan.id);
 
-      const results = await scansApi.detectScan(pid, newScan.id);
+      const results = await scansApi.detectScan(pid, newScan.id, detectionProvider, selectedModel);
       setScanResult(results);
 
       try {
@@ -71,8 +105,15 @@ export function ProjectPage() {
 
       setScanStep('results');
     } catch (err: any) {
-      setScanStep('upload-images');
-      alert(err?.response?.data?.detail || 'Detection failed. Please try again.');
+      const detail = err?.response?.data?.detail || '';
+      const lower = detail.toLowerCase();
+      if (lower.includes('does not support image input') || lower.includes('cannot read')) {
+        setProviderError(detail);
+        setScanStep('upload-images');
+      } else {
+        setScanStep('upload-images');
+        alert(detail || 'Detection failed. Please try again.');
+      }
     } finally {
       setIsAnalyzing(false);
     }
@@ -99,6 +140,9 @@ export function ProjectPage() {
     setCurrentScanId(null);
     setScanImages([]);
     setScanStep('select-location');
+    setDetectionProvider('huggingface');
+    setSelectedModel(PROVIDER_MODELS['huggingface'][0]?.value || '');
+    setProviderError(null);
   };
 
   if (projectLoading || !project) {
@@ -220,6 +264,44 @@ export function ProjectPage() {
                         <p className="text-sm text-muted-foreground">
                           {uploadedImagePaths.length} image(s) ready. Click Analyze to run detection.
                         </p>
+
+                        {providerError && (
+                          <div className="bg-destructive/10 text-destructive px-4 py-3 rounded-md text-sm">
+                            {providerError}
+                          </div>
+                        )}
+
+                        <ImageUploader
+                          uploadedImagePaths={uploadedImagePaths}
+                          onImagesChange={handleUploadImages}
+                          projectId={pid}
+                          locationId={currentLocation.id}
+                        />
+
+                        <div className="grid grid-cols-2 gap-3">
+                          <div>
+                            <label className="text-xs font-medium text-muted-foreground mb-1 block">Detection Provider</label>
+                            <Select
+                              value={detectionProvider}
+                              onChange={(e) => {
+                                const prov = e.target.value;
+                                setDetectionProvider(prov);
+                                const opts = PROVIDER_MODELS[prov] || [];
+                                setSelectedModel(opts[0]?.value || '');
+                                setProviderError(null);
+                              }}
+                              options={Object.keys(PROVIDER_MODELS).map((key) => ({ value: key, label: key }))}
+                            />
+                          </div>
+                          <div>
+                            <label className="text-xs font-medium text-muted-foreground mb-1 block">Model</label>
+                            <Select
+                              value={selectedModel}
+                              onChange={(e) => setSelectedModel(e.target.value)}
+                              options={(PROVIDER_MODELS[detectionProvider] || []).map((opt) => ({ value: opt.value, label: opt.label }))}
+                            />
+                          </div>
+                        </div>
                         <div className="flex gap-2">
                             <Button
                               variant="gradient"

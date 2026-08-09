@@ -9,6 +9,8 @@ class ScanBase(BaseModel):
     location_id: int
     image_count: int = 0
     image_paths: Optional[str] = None
+    detection_provider: Optional[str] = "mock"
+    model: Optional[str] = None
 
 
 class ScanCreate(ScanBase):
@@ -28,6 +30,8 @@ class ScanResponse(BaseModel):
     processed_at: Optional[datetime]
     created_at: datetime
     updated_at: datetime
+    detection_provider: Optional[str] = "mock"
+    model: Optional[str] = None
 
     class Config:
         from_attributes = True
@@ -47,3 +51,5 @@ class ScanResultResponse(BaseModel):
     trust_score: float
     objects: List[dict]
     processed_at: Optional[datetime]
+    detection_provider: Optional[str] = "mock"
+    model: Optional[str] = None

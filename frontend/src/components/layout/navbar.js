@@ -1,0 +1,6 @@
+import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
+import { Link } from 'react-router-dom';
+import { Button } from '@/components/ui/button';
+export function Navbar() {
+    return (_jsx("header", { className: "sticky top-0 z-50 border-b border-slate-800/30 backdrop-blur-xl bg-background/95 shadow-sm", children: _jsxs("div", { className: "mx-auto flex max-w-7xl items-center justify-between px-4 py-4", children: [_jsx(Link, { to: "/", className: "text-xl font-extrabold tracking-tight text-white", children: "VisionStock AI" }), _jsxs("div", { className: "hidden items-center gap-8 lg:flex text-sm text-slate-300", children: [_jsx(Link, { to: "/", className: "transition hover:text-white", children: "Home" }), _jsx(Link, { to: "/projects", className: "transition hover:text-white", children: "Projects" }), _jsx(Link, { to: "/dashboard", className: "transition hover:text-white", children: "Dashboard" })] }), _jsxs("div", { className: "flex items-center gap-3", children: [_jsx(Link, { to: "/login", className: "text-sm text-slate-300 transition hover:text-white", children: "Login" }), _jsx(Button, { size: "sm", variant: "gradient", onClick: () => window.location.href = '/register', children: "Get Started" })] })] }) }));
+}

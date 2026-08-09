@@ -19,17 +19,31 @@ import json
 _detection_service: DetectionService | None = None
 
 
-def get_detection_service() -> DetectionService:
+def get_detection_service(provider: str | None = None, model: str | None = None) -> DetectionService:
     global _detection_service
-    if _detection_service is None:
+    if provider is None:
         provider = getattr(settings, "DETECTION_PROVIDER", "mock")
-        if provider == "huggingface":
-            _detection_service = HuggingFaceDetectionService()
-        elif provider == "local-zeroshot":
-            _detection_service = LocalZeroShotDetectionService()
-        else:
-            _detection_service = MockDetectionService()
-    return _detection_service
+    if provider == "huggingface":
+        svc = HuggingFaceDetectionService()
+    elif provider == "local-zeroshot":
+        svc = LocalZeroShotDetectionService()
+    elif provider == "rfdetr":
+        from app.services.rf_detr_service import RFDETRDetectionService
+        svc = RFDETRDetectionService()
+    elif provider == "openai":
+        from app.services.openai_detection_service import OpenAIDetectionService
+        svc = OpenAIDetectionService()
+    elif provider == "anthropic":
+        from app.services.anthropic_detection_service import AnthropicDetectionService
+        svc = AnthropicDetectionService()
+    elif provider == "grok":
+        from app.services.grok_detection_service import GrokDetectionService
+        svc = GrokDetectionService()
+    else:
+        svc = MockDetectionService()
+    if model and hasattr(svc, "model"):
+        svc.model = model
+    return svc
 
 
 def get_scan(db: Session, scan_id: int, project_id: int, user_id: int) -> Optional[Scan]:
@@ -62,6 +76,8 @@ def create_scan(db: Session, scan: ScanCreate, user_id: int) -> Optional[Scan]:
         status=ScanStatus.PENDING,
         image_count=scan.image_count,
         image_paths=scan.image_paths,
+        detection_provider=getattr(scan, "detection_provider", None) or getattr(settings, "DETECTION_PROVIDER", "mock"),
+        model=getattr(scan, "model", None),
     )
     db.add(db_scan)
     db.commit()
@@ -127,7 +143,7 @@ def save_detection_results(db: Session, scan_id: int, project_id: int, results: 
     return get_scan_results(db, scan_id, project_id, user_id)
 
 
-def detect_scan(db: Session, scan_id: int, project_id: int, user_id: int) -> Optional[Dict]:
+def detect_scan(db: Session, scan_id: int, project_id: int, user_id: int, detection_provider: str | None = None, model: str | None = None) -> Optional[Dict]:
     db_scan = get_scan(db, scan_id, project_id, user_id)
     if not db_scan:
         return None
@@ -152,9 +168,11 @@ def detect_scan(db: Session, scan_id: int, project_id: int, user_id: int) -> Opt
                 image_paths = [raw]
 
     db_scan.status = ScanStatus.PROCESSING
+    db_scan.detection_provider = detection_provider or getattr(settings, "DETECTION_PROVIDER", "mock")
+    db_scan.model = model
     db.commit()
 
-    service = get_detection_service()
+    service = get_detection_service(detection_provider, model)
     detection_results = service.detect_for_scan(db, scan_id, project_id, image_paths)
 
     results = save_detection_results(db, scan_id, project_id, detection_results, user_id)
@@ -305,4 +323,6 @@ def get_scan_results(db: Session, scan_id: int, project_id: int, user_id: int) -
         "trust_score": db_scan.trust_score,
         "objects": objects,
         "processed_at": db_scan.processed_at.isoformat() if db_scan.processed_at else None,
+        "detection_provider": db_scan.detection_provider,
+        "model": db_scan.model,
     }

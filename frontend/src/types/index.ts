@@ -75,6 +75,8 @@ export interface ScanResult {
   total_objects_detected: number;
   avg_confidence: number;
   trust_score: number;
+  detection_provider?: string;
+  model?: string;
   objects: Array<{
     id: number;
     object_name: string;
@@ -114,6 +116,8 @@ export interface CreateScanRequest {
   location_id: number;
   image_count?: number;
   image_paths?: string;
+  detection_provider?: string;
+  model?: string;
 }
 
 export interface UploadedImage {
@@ -142,6 +146,8 @@ export interface ScanResultDetail {
   total_objects_detected: number;
   avg_confidence: number;
   trust_score: number;
+  detection_provider?: string;
+  model?: string;
   objects: DetectionObject[];
   processed_at?: string;
 }

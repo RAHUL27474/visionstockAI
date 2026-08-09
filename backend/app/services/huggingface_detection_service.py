@@ -112,6 +112,43 @@ LABEL_MAPPING = {
 
 SUPPORTED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
 MAX_IMAGE_DIMENSION = 1280
+NMS_IOU_THRESHOLD = 0.5
+
+
+def _compute_iou(box1: dict[str, int], box2: dict[str, int]) -> float:
+    xmin1, ymin1, xmax1, ymax1 = box1["xmin"], box1["ymin"], box1["xmax"], box1["ymax"]
+    xmin2, ymin2, xmax2, ymax2 = box2["xmin"], box2["ymin"], box2["xmax"], box2["ymax"]
+    inter_xmin = max(xmin1, xmin2)
+    inter_ymin = max(ymin1, ymin2)
+    inter_xmax = min(xmax1, xmax2)
+    inter_ymax = min(ymax1, ymax2)
+    if inter_xmax <= inter_xmin or inter_ymax <= inter_ymin:
+        return 0.0
+    inter = (inter_xmax - inter_xmin) * (inter_ymax - inter_ymin)
+    area1 = (xmax1 - xmin1) * (ymax1 - ymin1)
+    area2 = (xmax2 - xmin2) * (ymax2 - ymin2)
+    union = area1 + area2 - inter
+    return inter / union if union > 0 else 0.0
+
+
+def _nms_per_label(detections: list[dict[str, Any]], iou_threshold: float = NMS_IOU_THRESHOLD) -> list[dict[str, Any]]:
+    if not detections:
+        return []
+    by_label: dict[str, list[dict[str, Any]]] = {}
+    for det in detections:
+        by_label.setdefault(det["label"], []).append(det)
+    kept: list[dict[str, Any]] = []
+    for label_dets in by_label.values():
+        label_dets.sort(key=lambda d: d["score"], reverse=True)
+        for det in label_dets:
+            overlaps = False
+            for k in kept:
+                if k["label"] == det["label"] and _compute_iou(det["bbox"], k["bbox"]) > iou_threshold:
+                    overlaps = True
+                    break
+            if not overlaps:
+                kept.append(det)
+    return kept
 
 
 def _get_asset_categories(db: Session, project_id: int) -> list[str]:
@@ -225,14 +262,18 @@ def detect_objects(
     asset_categories: list[str],
     max_retries: int = 2,
     timeout: float = 60.0,
+    model: str | None = None,
 ) -> list[dict[str, Any]]:
     if not asset_categories or not image_paths:
         return []
 
-    model = settings.HF_MODEL
+    active_model = model or settings.HF_MODEL
     threshold = settings.HF_CONFIDENCE_THRESHOLD
 
-    raw_detections: list[dict[str, Any]] = []
+    per_image_label_counts: dict[str, list[int]] = {}
+    per_image_label_confs: dict[str, list[float]] = {}
+    per_image_label_bboxes: dict[str, list[dict[str, int]]] = {}
+
     for path in image_paths:
         ok, err = _validate_image(path)
         if not ok:
@@ -247,13 +288,10 @@ def detect_objects(
             continue
 
         last_err = None
+        image_dets: list[dict[str, Any]] = []
         for attempt in range(max_retries):
             try:
-                dets = _run_detection(tmp_path, model)
-                for det in dets:
-                    det["_source_image"] = path
-                    det["_model"] = model
-                raw_detections.extend(dets)
+                image_dets = _run_detection(tmp_path, active_model)
                 break
             except Exception as exc:
                 last_err = exc
@@ -265,28 +303,37 @@ def detect_objects(
         if tmp_path and os.path.exists(tmp_path):
             os.remove(tmp_path)
 
-    filtered = [d for d in raw_detections if d["score"] >= threshold]
+        filtered = [d for d in image_dets if d["score"] >= threshold]
+        deduped = _nms_per_label(filtered, NMS_IOU_THRESHOLD)
 
-    grouped: dict[str, list[dict[str, Any]]] = {}
-    for det in filtered:
-        mapped = _map_label(det["label"], asset_categories)
-        if mapped:
-            grouped.setdefault(mapped, []).append(det)
+        grouped: dict[str, list[dict[str, Any]]] = {}
+        for det in deduped:
+            mapped = _map_label(det["label"], asset_categories)
+            if mapped:
+                grouped.setdefault(mapped, []).append(det)
+
+        for label, dets in grouped.items():
+            per_image_label_counts.setdefault(label, []).append(len(dets))
+            per_image_label_confs.setdefault(label, []).extend([d["score"] for d in dets])
+            per_image_label_bboxes.setdefault(label, []).extend([d["bbox"] for d in dets])
 
     results: list[dict[str, Any]] = []
-    for label, dets in grouped.items():
-        count = len(dets)
-        confidences = [d["score"] for d in dets]
-        avg_conf = sum(confidences) / len(confidences) if confidences else 0.0
-        best_conf = max(confidences) if confidences else 0.0
-        bboxes = [d["bbox"] for d in dets]
+    for label in asset_categories:
+        counts = per_image_label_counts.get(label, [])
+        if not counts:
+            continue
+        best_count = max(counts)
+        confs = per_image_label_confs.get(label, [])
+        avg_conf = sum(confs) / len(confs) if confs else 0.0
+        best_conf = max(confs) if confs else 0.0
+        bboxes = per_image_label_bboxes.get(label, [])
         results.append({
             "object_name": label,
-            "count": count,
+            "count": best_count,
             "confidence": round(avg_conf, 4),
             "best_confidence": round(best_conf, 4),
             "bounding_boxes": bboxes,
-            "raw_detections": dets,
+            "raw_detections": [],
         })
 
     results.sort(key=lambda r: r["count"], reverse=True)
@@ -298,18 +345,23 @@ def detect_for_scan(
     scan_id: int,
     project_id: int,
     image_paths: list[str],
+    model: str | None = None,
 ) -> list[dict[str, Any]]:
     categories = _get_asset_categories(db, project_id)
-    return detect_objects(image_paths, categories)
+    return detect_objects(image_paths, categories, model=model)
 
 
 class HuggingFaceDetectionService(DetectionService):
+    def __init__(self):
+        self.model = settings.HF_MODEL
+
     def detect_objects(
         self,
         image_paths: list[str],
         asset_categories: list[str],
+        model: str | None = None,
     ) -> list[dict[str, Any]]:
-        return detect_objects(image_paths, asset_categories)
+        return detect_objects(image_paths, asset_categories, model=model or self.model)
 
     def detect_for_scan(
         self,
@@ -317,5 +369,6 @@ class HuggingFaceDetectionService(DetectionService):
         scan_id: int,
         project_id: int,
         image_paths: list[str],
+        model: str | None = None,
     ) -> list[dict[str, Any]]:
-        return detect_for_scan(db, scan_id, project_id, image_paths)
+        return detect_for_scan(db, scan_id, project_id, image_paths, model=model or self.model)

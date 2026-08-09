@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { X, Plus, Trash2, FolderOpen } from 'lucide-react';
+import { X, Plus, Trash2, FolderOpen, ListPlus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
@@ -23,6 +23,7 @@ export function CreateProjectModal({ open, onOpenChange }: CreateProjectModalPro
   const [icon, setIcon] = useState('FolderOpen');
   const [categories, setCategories] = useState<string[]>(['Chair', 'Table', 'Monitor', 'CPU', 'Printer', 'Fan']);
   const [newCategory, setNewCategory] = useState('');
+  const [bulkCategories, setBulkCategories] = useState('');
   const [error, setError] = useState('');
   const queryClient = useQueryClient();
 
@@ -34,6 +35,17 @@ export function CreateProjectModal({ open, onOpenChange }: CreateProjectModalPro
       setCategories([...categories, trimmed]);
     }
     setNewCategory('');
+  };
+
+  const handleAddBulkCategories = () => {
+    const items = bulkCategories
+      .split(/[,\n;]+/)
+      .map((s) => s.trim())
+      .filter((s) => s.length > 0 && !categories.includes(s));
+    if (items.length > 0) {
+      setCategories([...categories, ...items]);
+    }
+    setBulkCategories('');
   };
 
   const handleRemoveCategory = (idx: number) => {
@@ -162,6 +174,26 @@ export function CreateProjectModal({ open, onOpenChange }: CreateProjectModalPro
                 />
                 <Button type="button" variant="outline" size="sm" onClick={handleAddCategory}>
                   <Plus className="h-4 w-4" />
+                </Button>
+              </div>
+              <div className="space-y-2">
+                <label className="block text-xs font-medium text-muted-foreground">Add Multiple Categories</label>
+                <textarea
+                  value={bulkCategories}
+                  onChange={(e) => setBulkCategories(e.target.value)}
+                  placeholder="Paste categories here, separated by commas or new lines..."
+                  className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm min-h-[80px]"
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={handleAddBulkCategories}
+                  disabled={!bulkCategories.trim()}
+                  className="w-full"
+                >
+                  <ListPlus className="h-4 w-4 mr-2" />
+                  Add Multiple Categories
                 </Button>
               </div>
             </div>
