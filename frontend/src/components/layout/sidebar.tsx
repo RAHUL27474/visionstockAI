@@ -79,7 +79,7 @@ export function Sidebar({ isOpen, onClose }: { isOpen: boolean; onClose: () => v
 
       <aside
         className={cn(
-          'flex flex-col justify-between border-r border-border bg-muted p-4',
+          'flex flex-col justify-between border-r border-border bg-background p-4',
           'fixed inset-y-0 left-0 z-50 w-72 transform transition-transform duration-300 ease-in-out',
           'lg:relative lg:translate-x-0 lg:z-0 lg:block',
           isOpen ? 'translate-x-0' : '-translate-x-full'
@@ -106,7 +106,7 @@ export function Sidebar({ isOpen, onClose }: { isOpen: boolean; onClose: () => v
             </div>
           </div>
 
-          <Link to="/dashboard" className="flex items-center gap-2 rounded-md px-3 py-2 text-sm text-muted-foreground hover:bg-primary/10">
+          <Link to="/dashboard" onClick={onClose} className="flex items-center gap-2 rounded-md px-3 py-2 text-sm text-muted-foreground hover:bg-primary/10">
             <Home className="h-4 w-4" />
             Dashboard
           </Link>
@@ -132,6 +132,7 @@ export function Sidebar({ isOpen, onClose }: { isOpen: boolean; onClose: () => v
                     project={project}
                     onClick={() => handleProjectClick(project.id)}
                     onActionMenu={(e) => handleActionMenu(e, project)}
+                    onClose={onClose}
                   />
                 ))}
               </nav>
@@ -150,6 +151,7 @@ export function Sidebar({ isOpen, onClose }: { isOpen: boolean; onClose: () => v
                     project={project}
                     onClick={() => handleProjectClick(project.id)}
                     onActionMenu={(e) => handleActionMenu(e, project)}
+                    onClose={onClose}
                   />
                 ))
               )}
@@ -158,17 +160,17 @@ export function Sidebar({ isOpen, onClose }: { isOpen: boolean; onClose: () => v
         </div>
 
         <div className="space-y-2 pt-4 border-t border-border">
-          <Link to="/settings" className="flex items-center gap-2 rounded-md px-3 py-2 text-sm text-muted-foreground hover:bg-primary/10">
+          <Link to="/settings" onClick={onClose} className="flex items-center gap-2 rounded-md px-3 py-2 text-sm text-muted-foreground hover:bg-primary/10">
             <User className="h-4 w-4" />
             Profile
           </Link>
-          <Link to="/settings" className="flex items-center gap-2 rounded-md px-3 py-2 text-sm text-muted-foreground hover:bg-primary/10">
+          <Link to="/settings" onClick={onClose} className="flex items-center gap-2 rounded-md px-3 py-2 text-sm text-muted-foreground hover:bg-primary/10">
             <SettingsIcon className="h-4 w-4" />
             Settings
           </Link>
           <button
             type="button"
-            onClick={handleLogout}
+            onClick={() => { handleLogout(); onClose(); }}
             className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm text-muted-foreground hover:bg-primary/10"
           >
             <LogOut className="h-4 w-4" />
@@ -231,15 +233,20 @@ function ProjectNavItem({
   project,
   onClick,
   onActionMenu,
+  onClose,
 }: {
   project: Project;
   onClick: () => void;
   onActionMenu: (e: React.MouseEvent) => void;
+  onClose?: () => void;
 }) {
   return (
     <div
       className="group flex items-center justify-between rounded-md px-3 py-2 cursor-pointer hover:bg-accent transition-colors"
-      onClick={onClick}
+      onClick={() => {
+        onClick();
+        onClose?.();
+      }}
     >
       <div className="flex items-center gap-3 overflow-hidden">
         <FolderOpen className="h-4 w-4 text-primary flex-shrink-0" />
