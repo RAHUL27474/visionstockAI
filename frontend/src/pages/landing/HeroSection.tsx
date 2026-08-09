@@ -1,4 +1,5 @@
 import { motion } from 'framer-motion';
+import { useNavigate } from 'react-router-dom';
 import { Sparkles, Camera, BarChart3, Download, Zap } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
@@ -9,6 +10,7 @@ const stats = [
 ];
 
 export function HeroSection() {
+  const navigate = useNavigate();
   return (
     <section className="relative overflow-hidden pt-28 pb-24">
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,_rgba(56,189,248,0.18),transparent_20%),radial-gradient(circle_at_20%_20%,rgba(192,132,252,0.14),transparent_22%),radial-gradient(circle_at_80%_10%,rgba(59,130,246,0.08),transparent_28%)]" />
@@ -33,7 +35,7 @@ export function HeroSection() {
             </p>
 
             <div className="mt-10 flex flex-col gap-4 sm:flex-row">
-              <Button size="lg" variant="gradient" className="gap-2" onClick={() => window.location.href = '/register'}>
+              <Button size="lg" variant="gradient" className="gap-2" onClick={() => navigate('/register')}>
                 Start Free Trial
                 <Zap className="h-4 w-4" />
               </Button>

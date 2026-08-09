@@ -1,8 +1,10 @@
 import { motion } from 'framer-motion';
 import { Button } from '@/components/ui/button';
+import { useNavigate } from 'react-router-dom';
 import { Play, ArrowRight } from 'lucide-react';
 
 export function DemoSection() {
+  const navigate = useNavigate();
   return (
     <section id="demo" className="py-20 px-4">
       <div className="max-w-7xl mx-auto">
@@ -30,7 +32,7 @@ export function DemoSection() {
         </motion.div>
 
         <div className="mt-12 text-center">
-          <Button size="lg" className="gap-2" onClick={() => window.location.href = '/register'}>
+          <Button size="lg" className="gap-2" onClick={() => navigate('/register')}>
             Try It Yourself
             <ArrowRight className="h-4 w-4" />
           </Button>

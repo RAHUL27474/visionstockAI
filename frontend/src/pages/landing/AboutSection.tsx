@@ -1,7 +1,9 @@
 ﻿import { motion } from 'framer-motion';
 import { Sparkles, Target, Eye, Heart, Zap } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 
 export function AboutSection() {
+  const navigate = useNavigate();
   return (
     <section id="about" className="py-20 px-4">
       <div className="max-w-7xl mx-auto">
@@ -55,7 +57,7 @@ export function AboutSection() {
             Join hundreds of businesses already using VisionStock AI to streamline their inventory processes.
           </p>
           <button
-            onClick={() => window.location.href = '/register'}
+            onClick={() => navigate('/register')}
             className="inline-flex items-center justify-center rounded-md text-sm font-medium bg-primary text-primary-foreground hover:bg-primary/90 h-12 px-8 py-2 text-lg"
           >
             Get Started Free

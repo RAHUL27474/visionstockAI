@@ -1,7 +1,8 @@
-﻿import { Link } from 'react-router-dom';
+﻿import { Link, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 
 export function Navbar() {
+  const navigate = useNavigate();
   return (
     <header className="sticky top-0 z-50 border-b border-slate-800/30 backdrop-blur-xl bg-background/95 shadow-sm">
       <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4">
@@ -19,7 +20,7 @@ export function Navbar() {
           <Link to="/login" className="text-sm text-slate-300 transition hover:text-white">
             Login
           </Link>
-          <Button size="sm" variant="gradient" onClick={() => window.location.href = '/register'}>
+          <Button size="sm" variant="gradient" onClick={() => navigate('/register')}>
             Get Started
           </Button>
         </div>
