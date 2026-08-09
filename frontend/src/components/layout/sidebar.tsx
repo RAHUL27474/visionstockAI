@@ -7,7 +7,7 @@ import { CreateProjectModal } from '@/components/projects/CreateProjectModal';
 import { cn } from '@/lib/utils';
 import type { Project } from '@/types';
 
-export function Sidebar() {
+export function Sidebar({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
   const { logout, user } = useAuth();
   const navigate = useNavigate();
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
@@ -70,17 +70,40 @@ export function Sidebar() {
 
   return (
     <>
-      <aside className="flex w-72 flex-col justify-between border-r border-border bg-muted p-4">
+      {isOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-black/50 lg:hidden"
+          onClick={onClose}
+        />
+      )}
+
+      <aside
+        className={cn(
+          'flex flex-col justify-between border-r border-border bg-muted p-4',
+          'fixed inset-y-0 left-0 z-50 w-72 transform transition-transform duration-300 ease-in-out',
+          'lg:relative lg:translate-x-0 lg:z-0 lg:block',
+          isOpen ? 'translate-x-0' : '-translate-x-full'
+        )}
+      >
         <div className="space-y-6">
           <div className="flex items-center justify-between">
             <div className="text-lg font-semibold">Projects</div>
-            <button
-              onClick={() => setIsCreateModalOpen(true)}
-              className="p-1 hover:bg-accent rounded"
-              title="New Project"
-            >
-              <Plus className="h-4 w-4" />
-            </button>
+            <div className="flex items-center gap-1">
+              <button
+                onClick={() => setIsCreateModalOpen(true)}
+                className="p-1 hover:bg-accent rounded"
+                title="New Project"
+              >
+                <Plus className="h-4 w-4" />
+              </button>
+              <button
+                onClick={onClose}
+                className="p-1 hover:bg-accent rounded lg:hidden"
+                title="Close menu"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              </button>
+            </div>
           </div>
 
           <Link to="/dashboard" className="flex items-center gap-2 rounded-md px-3 py-2 text-sm text-muted-foreground hover:bg-primary/10">

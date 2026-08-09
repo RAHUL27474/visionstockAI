@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { AnimatePresence } from 'framer-motion';
 import { useAuth } from '@/hooks/useAuth';
@@ -24,11 +24,11 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
-function AppLayout({ children }: { children: React.ReactNode }) {
+function AppLayout({ children, sidebarOpen, onToggleSidebar }: { children: React.ReactNode; sidebarOpen: boolean; onToggleSidebar: () => void }) {
   return (
     <div className="flex h-screen bg-background">
-      <Sidebar />
-      <main className="flex-1 overflow-y-auto">
+      <Sidebar isOpen={sidebarOpen} onClose={onToggleSidebar} />
+      <main className="flex-1 overflow-y-auto w-full lg:ml-0">
         {children}
       </main>
     </div>
@@ -37,6 +37,10 @@ function AppLayout({ children }: { children: React.ReactNode }) {
 
 export default function App() {
   const { isAuthenticated, isInitialized, initialize } = useAuth();
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  const toggleSidebar = () => setSidebarOpen((v) => !v);
+  const closeSidebar = () => setSidebarOpen(false);
 
   useEffect(() => {
     void initialize();
@@ -56,7 +60,7 @@ export default function App() {
           path="/dashboard"
           element={
             <ProtectedRoute>
-              <AppLayout>
+              <AppLayout sidebarOpen={sidebarOpen} onToggleSidebar={toggleSidebar}>
                 <DashboardPage />
               </AppLayout>
             </ProtectedRoute>
@@ -64,7 +68,7 @@ export default function App() {
         />
         <Route path="/projects" element={
           <ProtectedRoute>
-            <AppLayout>
+            <AppLayout sidebarOpen={sidebarOpen} onToggleSidebar={toggleSidebar}>
               <ProjectsPage />
             </AppLayout>
           </ProtectedRoute>
@@ -73,7 +77,7 @@ export default function App() {
         <Route path="/projects/new" element={<Navigate to="/projects" replace />} />
         <Route path="/projects/:projectId/*" element={
           <ProtectedRoute>
-            <AppLayout>
+            <AppLayout sidebarOpen={sidebarOpen} onToggleSidebar={toggleSidebar}>
               <ProjectPage />
             </AppLayout>
           </ProtectedRoute>
@@ -81,7 +85,7 @@ export default function App() {
         />
         <Route path="/settings" element={
           <ProtectedRoute>
-            <AppLayout>
+            <AppLayout sidebarOpen={sidebarOpen} onToggleSidebar={toggleSidebar}>
               <SettingsPage />
             </AppLayout>
           </ProtectedRoute>

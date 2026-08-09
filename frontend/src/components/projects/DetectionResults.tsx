@@ -171,35 +171,35 @@ export function DetectionResults({ projectId, scanId, scanResult, scanImages, on
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Detection Results</h3>
-          <p className="text-sm text-gray-500 dark:text-gray-400">
-            {totalDetected} objects detected across {objects.length} categories
-            {scanImages.length > 1 && ` from ${scanImages.length} images`}
-          </p>
-          {scanResult.detection_provider && (
-            <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">
-              Provider: <span className="font-medium">{scanResult.detection_provider}</span>
-              {scanResult.model && <span> / Model: <span className="font-medium">{scanResult.model}</span></span>}
+      <div className="space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Detection Results</h3>
+            <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">
+              {totalDetected} objects detected across {objects.length} categories
+              {scanImages.length > 1 && ` from ${scanImages.length} images`}
             </p>
-          )}
-        </div>
-        <div className="flex items-center gap-3">
-          <div className="text-right">
-            <p className="text-xs text-gray-500 dark:text-gray-400">Trust Score</p>
-            <p className="font-bold text-2xl text-gray-900 dark:text-gray-100">{Math.round(scanResult.trust_score)} / 100</p>
+            {scanResult.detection_provider && (
+              <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">
+                Provider: <span className="font-medium">{scanResult.detection_provider}</span>
+                {scanResult.model && <span> / Model: <span className="font-medium">{scanResult.model}</span></span>}
+              </p>
+            )}
           </div>
-          <Button variant="outline" size="sm" onClick={handleVerifyAll} disabled={objects.length === 0}>
-            <CheckCircle className="h-4 w-4 mr-1" />
-            Verify All
-          </Button>
-          <Button variant="default" size="sm" onClick={handleSave} disabled={saving || objects.length === 0}>
-            {saving ? <><RefreshCw className="h-4 w-4 mr-1 animate-spin" />Saving...</> : <><Save className="h-4 w-4 mr-1" />Save Scan</>}
-          </Button>
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
+            <div className="text-left sm:text-right">
+              <p className="text-xs text-gray-500 dark:text-gray-400">Trust Score</p>
+              <p className="font-bold text-xl sm:text-2xl text-gray-900 dark:text-gray-100">{Math.round(scanResult.trust_score)} / 100</p>
+            </div>
+            <Button variant="outline" size="sm" onClick={handleVerifyAll} disabled={objects.length === 0} className="w-full sm:w-auto">
+              <CheckCircle className="h-4 w-4 mr-1" />
+              Verify All
+            </Button>
+            <Button variant="default" size="sm" onClick={handleSave} disabled={saving || objects.length === 0} className="w-full sm:w-auto">
+              {saving ? <><RefreshCw className="h-4 w-4 mr-1 animate-spin" />Saving...</> : <><Save className="h-4 w-4 mr-1" />Save Scan</>}
+            </Button>
+          </div>
         </div>
-      </div>
 
       {scanImages.length > 0 && (
         <Card className="p-4">
@@ -323,7 +323,7 @@ export function DetectionResults({ projectId, scanId, scanResult, scanImages, on
             <p className="text-sm mt-1">Try uploading clearer images or adjusting the confidence threshold.</p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 md:gap-4">
             {objects.map((obj) => {
               const isLowConfidence = obj.confidence < LOW_CONFIDENCE_THRESHOLD;
               const isMediumConfidence = obj.confidence >= LOW_CONFIDENCE_THRESHOLD && obj.confidence < MEDIUM_CONFIDENCE_THRESHOLD;
@@ -332,7 +332,7 @@ export function DetectionResults({ projectId, scanId, scanResult, scanImages, on
                 <div
                   key={obj.id}
                   className={cn(
-                    'rounded-xl border p-4 space-y-3 transition-all duration-200',
+                    'rounded-xl border p-3 md:p-4 space-y-2 md:space-y-3 transition-all duration-200',
                     '!bg-[#1f2937] dark:!bg-[#111827]',
                     '!border-[#374151] dark:!border-[#374151]',
                     'shadow-sm hover:shadow-lg hover:-translate-y-0.5',
@@ -359,7 +359,7 @@ export function DetectionResults({ projectId, scanId, scanResult, scanImages, on
                       <button
                         type="button"
                         onClick={() => handleDecrement(obj.id)}
-                        className="w-9 h-9 flex items-center justify-center !border-[#4b5563] dark:!border-[#4b5563] rounded-lg hover:!bg-[#374151] transition-colors font-bold !text-gray-200"
+                        className="w-10 h-10 md:w-9 md:h-9 flex items-center justify-center !border-[#4b5563] dark:!border-[#4b5563] rounded-lg hover:!bg-[#374151] transition-colors font-bold !text-gray-200"
                       >
                         -
                       </button>
@@ -368,12 +368,12 @@ export function DetectionResults({ projectId, scanId, scanResult, scanImages, on
                         min={0}
                         value={obj.count}
                         onChange={(e) => handleDirectEdit(obj.id, e.target.value)}
-                        className="w-14 text-center !border-[#4b5563] dark:!border-[#4b5563] rounded-lg px-2 py-1.5 text-sm font-semibold !text-white !bg-[#111827] dark:!bg-[#1f2937]"
+                        className="w-14 md:w-14 text-center !border-[#4b5563] dark:!border-[#4b5563] rounded-lg px-2 py-1.5 md:py-1.5 text-sm font-semibold !text-white !bg-[#111827] dark:!bg-[#1f2937]"
                       />
                       <button
                         type="button"
                         onClick={() => handleIncrement(obj.id)}
-                        className="w-9 h-9 flex items-center justify-center !border-[#4b5563] dark:!border-[#4b5563] rounded-lg hover:!bg-[#374151] transition-colors font-bold !text-gray-200"
+                        className="w-10 h-10 md:w-9 md:h-9 flex items-center justify-center !border-[#4b5563] dark:!border-[#4b5563] rounded-lg hover:!bg-[#374151] transition-colors font-bold !text-gray-200"
                       >
                         +
                       </button>
@@ -428,7 +428,7 @@ export function DetectionResults({ projectId, scanId, scanResult, scanImages, on
 
       <Card className="p-4 bg-gray-50 dark:bg-gray-800/50 border-gray-200 dark:border-gray-700">
         <h4 className="text-sm font-semibold text-gray-900 dark:text-gray-100 mb-3">Summary</h4>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4 text-center">
           <div>
             <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">{totalDetected}</p>
             <p className="text-xs text-gray-500 dark:text-gray-400">Total Objects</p>

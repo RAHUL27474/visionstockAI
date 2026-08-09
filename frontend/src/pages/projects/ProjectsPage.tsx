@@ -86,10 +86,10 @@ export function ProjectsPage() {
   };
 
   return (
-    <div className="p-8 space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-3xl font-bold">Projects</h1>
-        <Button onClick={() => setIsCreateModalOpen(true)}>
+    <div className="p-4 md:p-6 lg:p-8 space-y-4 md:space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 md:gap-4">
+        <h1 className="text-2xl md:text-3xl font-bold">Projects</h1>
+        <Button onClick={() => setIsCreateModalOpen(true)} className="w-full sm:w-auto">
           <Plus className="h-4 w-4 mr-2" />
           New Project
         </Button>
@@ -139,33 +139,33 @@ export function ProjectsPage() {
                   <div className="p-2 rounded-lg bg-primary/10">
                     <FolderOpen className="h-6 w-6 text-primary" />
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-1 sm:gap-2">
                     <span className={cn('text-xs px-2 py-1 rounded-full', getStatusColor(project.status))}>
                       {project.status.replace('_', ' ')}
                     </span>
                     <button
-                      className="p-1 hover:bg-accent rounded opacity-0 group-hover:opacity-100 transition-opacity"
+                      className={cn('p-1 hover:bg-accent rounded transition-opacity', 'opacity-100 sm:opacity-0 sm:group-hover:opacity-100')}
                       onClick={(e) => { e.stopPropagation(); handlePin(project); }}
                       title={project.is_pinned ? 'Unpin' : 'Pin'}
                     >
                       <Pin className={`h-3 w-3 ${project.is_pinned ? 'text-yellow-500' : 'text-muted-foreground'}`} />
                     </button>
                     <button
-                      className="p-1 hover:bg-accent rounded opacity-0 group-hover:opacity-100 transition-opacity"
+                      className={cn('p-1 hover:bg-accent rounded transition-opacity', 'opacity-100 sm:opacity-0 sm:group-hover:opacity-100')}
                       onClick={(e) => { e.stopPropagation(); handleDuplicate(project); }}
                       title="Duplicate"
                     >
                       <Copy className="h-3 w-3 text-muted-foreground" />
                     </button>
                     <button
-                      className="p-1 hover:bg-accent rounded opacity-0 group-hover:opacity-100 transition-opacity"
+                      className={cn('p-1 hover:bg-accent rounded transition-opacity', 'opacity-100 sm:opacity-0 sm:group-hover:opacity-100')}
                       onClick={(e) => { e.stopPropagation(); handleDownloadExcel(project); }}
                       title="Download Excel"
                     >
                       <Download className="h-3 w-3 text-muted-foreground" />
                     </button>
                     <button
-                      className="p-1 hover:bg-accent rounded opacity-0 group-hover:opacity-100 transition-opacity"
+                      className={cn('p-1 hover:bg-accent rounded transition-opacity', 'opacity-100 sm:opacity-0 sm:group-hover:opacity-100')}
                       onClick={(e) => { e.stopPropagation(); confirmDelete(project); }}
                       title="Delete"
                     >

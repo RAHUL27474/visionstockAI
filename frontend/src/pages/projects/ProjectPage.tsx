@@ -161,27 +161,27 @@ export function ProjectPage() {
     : 0;
 
   return (
-    <div className="p-8 space-y-6">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-4">
-          <div className="p-3 rounded-lg bg-primary/10">
-            <FolderOpen className="h-8 w-6 text-primary" />
+    <div className="p-4 md:p-6 lg:p-8 space-y-4 md:space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div className="flex items-center gap-3 md:gap-4">
+          <div className="p-2 md:p-3 rounded-lg bg-primary/10">
+            <FolderOpen className="h-6 w-6 md:h-8 md:w-6 text-primary" />
           </div>
           <div>
-            <h1 className="text-3xl font-bold">{project.name}</h1>
-            <p className="text-muted-foreground">
+            <h1 className="text-xl md:text-3xl font-bold">{project.name}</h1>
+            <p className="text-xs md:text-sm text-muted-foreground">
               {project.completed_locations} / {project.total_locations} Locations Completed
             </p>
           </div>
         </div>
-        <Button onClick={handleDownloadExcel} disabled={isDownloading} size="sm">
+        <Button onClick={handleDownloadExcel} disabled={isDownloading} size="sm" className="w-full sm:w-auto">
           {isDownloading ? <Spinner size="sm" /> : <Download className="h-4 w-4 mr-2" />}
           Download Excel
         </Button>
       </div>
 
-      <Card className="p-6">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
+      <Card className="p-4 md:p-6">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4 text-center">
           <div>
             <p className="text-3xl font-bold">{project.total_locations}</p>
             <p className="text-sm text-muted-foreground">Locations</p>
@@ -250,11 +250,12 @@ export function ProjectPage() {
                           projectId={pid}
                           locationId={currentLocation.id}
                         />
-                        <div className="flex gap-2">
+                        <div className="flex flex-wrap gap-2">
                           <Button
                             variant="outline"
                             size="sm"
                             onClick={() => setScanStep('select-location')}
+                            className="w-full sm:w-auto"
                           >
                             <Upload className="h-4 w-4 mr-2" />
                             Upload Images
@@ -283,7 +284,7 @@ export function ProjectPage() {
                           locationId={currentLocation.id}
                         />
 
-                        <div className="grid grid-cols-2 gap-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                           <div>
                             <label className="text-xs font-medium text-muted-foreground mb-1 block">Detection Provider</label>
                             <Select
@@ -307,16 +308,17 @@ export function ProjectPage() {
                             />
                           </div>
                         </div>
-                        <div className="flex gap-2">
+                        <div className="flex flex-wrap gap-2">
                             <Button
                               variant="gradient"
                               size="sm"
                               onClick={handleAnalyze}
                               disabled={isAnalyzing}
+                              className="flex-1 sm:flex-none"
                             >
                               {isAnalyzing ? <><Spinner size="sm" className="mr-2" />Analyzing...</> : <><Play className="h-4 w-4 mr-2" />Analyze Images</>}
                             </Button>
-                          <Button variant="outline" size="sm" onClick={handleResetScan}>
+                          <Button variant="outline" size="sm" onClick={handleResetScan} className="flex-1 sm:flex-none">
                             Reset
                           </Button>
                         </div>
