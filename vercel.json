@@ -26,9 +26,16 @@
       }
     },
     {
-      "source": "/(.*)",
+      "source": "/(.*\\.(js|mjs|css|png|jpg|jpeg|gif|svg|ico|json|map|txt|wasm|xml|woff2?))",
       "destination": {
         "service": "frontend"
+      }
+    },
+    {
+      "source": "/(.*)",
+      "destination": {
+        "service": "frontend",
+        "path": "/index.html"
       }
     }
   ]
