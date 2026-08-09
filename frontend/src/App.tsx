@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { AnimatePresence } from 'framer-motion';
+import { Menu } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { LandingPage } from '@/pages/landing/LandingPage';
 import { LoginPage } from '@/pages/auth/LoginPage';
@@ -29,6 +30,16 @@ function AppLayout({ children, sidebarOpen, onToggleSidebar }: { children: React
     <div className="flex h-screen bg-background">
       <Sidebar isOpen={sidebarOpen} onClose={onToggleSidebar} />
       <main className="flex-1 overflow-y-auto w-full lg:ml-0">
+        <div className="lg:hidden flex items-center gap-2 px-4 py-3 border-b border-border bg-background/95 backdrop-blur-xl sticky top-0 z-30">
+          <button
+            onClick={onToggleSidebar}
+            className="p-1 -ml-1 hover:bg-accent rounded"
+            aria-label="Open menu"
+          >
+            <Menu className="h-5 w-5" />
+          </button>
+          <span className="font-semibold text-sm">VisionStock AI</span>
+        </div>
         {children}
       </main>
     </div>
