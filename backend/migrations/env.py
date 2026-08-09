@@ -8,8 +8,10 @@ backend_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if backend_dir not in sys.path:
     sys.path.insert(0, backend_dir)
 
-if os.environ.get("DEBUG", "").lower() in {"", "release", "false", "0", "no"}:
+if os.environ.get("DEBUG", "").lower() in {"", "release", "false", "0", "no", "off"}:
     os.environ["DEBUG"] = "False"
+elif os.environ.get("DEBUG", "").lower() in {"1", "true", "yes", "on"}:
+    os.environ["DEBUG"] = "True"
 
 config = context.config
 
@@ -36,8 +38,10 @@ def run_migrations_offline() -> None:
 
 
 def run_migrations_online() -> None:
+    configuration = config.get_section(config.config_ini_section)
+    configuration["sqlalchemy.url"] = settings.DATABASE_URL
     connectable = engine_from_config(
-        config.get_section(config.config_ini_section),
+        configuration,
         prefix="sqlalchemy.",
         poolclass=pool.NullPool,
     )

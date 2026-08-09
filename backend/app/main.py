@@ -12,7 +12,8 @@ import os
 os.makedirs(settings.upload_dir, exist_ok=True)
 os.makedirs(settings.export_dir, exist_ok=True)
 
-Base.metadata.create_all(bind=engine)
+if settings.ENVIRONMENT == "development":
+    Base.metadata.create_all(bind=engine)
 
 app = FastAPI(
     title="VisionStock AI API",
